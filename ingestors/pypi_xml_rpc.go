@@ -151,7 +151,8 @@ func (ingestor *PyPiXmlRpc) Ingest() []data.PackageVersion {
 		serial, err = getLastSerial(client)
 		if err != nil {
 			log.WithFields(log.Fields{"ingestor": ingestor.Name()}).Error(err)
-			log.WithFields(log.Fields{"ingestor": ingestor.Name()}).Info("Couldn't fetch last serial")
+			log.WithFields(log.Fields{"ingestor": ingestor.Name()}).Info("Couldn't fetch last serial, will retry next run")
+			return nil
 		} else {
 			log.WithFields(log.Fields{"ingestor": ingestor.Name()}).Info("Fetched default serial: ", serial)
 		}
@@ -165,7 +166,9 @@ func (ingestor *PyPiXmlRpc) Ingest() []data.PackageVersion {
 			log.WithFields(log.Fields{"ingestor": ingestor.Name()}).Info(fmt.Sprintf("Skipping page from serial %d", serial))
 			response = [][]any{}
 		} else {
-			log.WithFields(log.Fields{"ingestor": ingestor.Name()}).Fatal(err)
+			// Transient failures (e.g. 503s) are not fatal. Leave the bookmark alone so the next run retries.
+			log.WithFields(log.Fields{"ingestor": ingestor.Name()}).Error(err)
+			return nil
 		}
 	}
 

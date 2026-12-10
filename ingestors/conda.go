@@ -7,7 +7,12 @@ import (
 	log "github.com/sirupsen/logrus"
 )
 
-const condaSchedule = "*/30 * * * *"
+// Staggered so the two repos never download their large repodata at the same time.
+// Minutes are chosen to avoid the */5 and 2-59/5 schedules of other ingestors.
+const (
+	condaForgeSchedule = "1,31 * * * *"
+	condaMainSchedule  = "16,46 * * * *"
+)
 
 const (
 	CondaForge CondaRepository = "conda_forge"
@@ -28,7 +33,10 @@ func NewConda(repository CondaRepository) *CondaIngestor {
 }
 
 func (ingestor *CondaIngestor) Schedule() string {
-	return condaSchedule
+	if ingestor.Repository == CondaMain {
+		return condaMainSchedule
+	}
+	return condaForgeSchedule
 }
 
 func (ingestor *CondaIngestor) Name() string {
